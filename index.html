@@ -1,186 +1,148 @@
 
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#17243B">
   <title>Daymark</title>
   <link rel="stylesheet" href="style.css">
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 </head>
 <body>
-  <div class="app">
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="brand-icon"><i data-lucide="layers"></i></div>
-        <div>
-          <h1>Daymark</h1>
-          <span>YOUR DAILY SPACE</span>
-        </div>
-      </div>
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-icon"><i data-lucide="layers"></i></span>
+      <span>Daymark</span>
+    </div>
 
-      <button class="new-page-btn" id="newPageBtn">
-        <i data-lucide="plus"></i>
-        ساخت صفحه جدید
+    <button class="primary-btn" id="newPageBtn">
+      <i data-lucide="plus"></i> New Page
+    </button>
+
+    <p class="side-label">YOUR PAGES</p>
+    <nav id="pageList"></nav>
+
+    <div class="sidebar-bottom">
+      <button class="secondary-btn" id="reminderBtn">
+        <i data-lucide="bell"></i> Enable Reminders
       </button>
+      <p class="hint">Persian reminders at 9 PM</p>
+    </div>
+  </aside>
 
-      <div class="side-label">صفحه‌های من</div>
-      <nav id="pageList" class="page-list"></nav>
+  <main class="main">
+    <header class="topbar">
+      <span class="eyebrow">YOUR PERSONAL SPACE</span>
+      <button class="icon-btn" id="settingsBtn" title="Page settings">
+        <i data-lucide="settings-2"></i>
+      </button>
+    </header>
 
-      <div class="sidebar-bottom">
-        <button id="reminderBtn" class="side-action">
-          <i data-lucide="bell"></i>
-          فعال‌سازی یادآوری
+    <section class="welcome">
+      <p class="eyebrow">A LITTLE PROGRESS EVERY DAY</p>
+      <h1 id="pageTitle">Welcome to Daymark</h1>
+      <p id="pageSubtitle">Your journey, one day at a time.</p>
+    </section>
+
+    <section id="workspace" class="workspace hidden">
+      <div class="tabs">
+        <button class="tab active" data-tab="table">
+          <i data-lucide="table-2"></i> Table Evaluation
         </button>
-        <span>DAYMARK · 2026</span>
-      </div>
-    </aside>
-
-    <main class="main">
-      <header class="topbar">
-        <div>
-          <span class="eyebrow">MY PERSONAL SPACE</span>
-          <h2 id="pageTitle">به Daymark خوش آمدی</h2>
-        </div>
-        <button id="settingsBtn" class="icon-btn" title="تنظیمات صفحه">
-          <i data-lucide="settings-2"></i>
-        </button>
-      </header>
-
-      <div id="welcome" class="welcome">
-        <div class="welcome-icon"><i data-lucide="calendar-heart"></i></div>
-        <h2>روزهایت را ثبت کن.</h2>
-        <p>اولین صفحه‌ی شخصی خودت را بساز و مسیرت را دنبال کن.</p>
-        <button class="primary-btn" id="welcomeCreate">
-          <i data-lucide="plus"></i>
-          ساخت اولین صفحه
+        <button class="tab" data-tab="writing">
+          <i data-lucide="notebook-pen"></i> Written Evaluation
         </button>
       </div>
 
-      <section id="workspace" class="workspace hidden">
-        <div class="page-description">
-          <p id="pageSubtitle">ارزیابی و ثبت روزانه</p>
-          <div class="week-info" id="weekInfo"></div>
-        </div>
-
-        <div class="tabs">
-          <button class="tab active" data-tab="table">
-            <i data-lucide="table-2"></i>
-            ارزیابی جدولی
-          </button>
-          <button class="tab" data-tab="writing">
-            <i data-lucide="notebook-pen"></i>
-            ارزیابی نوشتاری
+      <section id="tableSection">
+        <div class="section-heading">
+          <div>
+            <h2>Weekly Overview</h2>
+            <p>Your daily progress at a glance.</p>
+          </div>
+          <button class="outline-btn" id="manageColorsBtn">
+            <i data-lucide="palette"></i> Manage Colors
           </button>
         </div>
-
-        <section id="tablePanel" class="panel">
-          <div class="section-heading">
-            <div>
-              <h3>ارزیابی روزها</h3>
-              <p>برای هر روز، رنگ موردنظرت را انتخاب کن.</p>
-            </div>
-            <button id="editGradesBtn" class="outline-btn">
-              <i data-lucide="palette"></i>
-              مدیریت رنگ‌ها
-            </button>
-          </div>
-          <div id="tableContainer" class="table-container"></div>
-        </section>
-
-        <section id="writingPanel" class="panel hidden">
-          <div class="section-heading">
-            <div>
-              <h3>یادداشت‌های روزانه</h3>
-              <p>درباره‌ی روزت بنویس؛ هر چیزی که دوست داری.</p>
-            </div>
-          </div>
-          <div id="writingContainer" class="writing-container"></div>
-        </section>
+        <div id="tableContainer" class="table-wrap"></div>
       </section>
-    </main>
-  </div>
 
-  <!-- ساخت صفحه -->
-  <div class="modal hidden" id="pageModal">
-    <div class="modal-card">
-      <button class="close-btn" data-close="pageModal"><i data-lucide="x"></i></button>
-      <span class="eyebrow">CREATE YOUR SPACE</span>
-      <h2>ساخت صفحه جدید</h2>
-
-      <label>عنوان صفحه</label>
-      <input id="newPageName" placeholder="مثلاً ویولن، درس، ورزش...">
-
-      <label>تعداد هفته‌ها</label>
-      <input id="newPageWeeks" type="number" min="1" max="200" value="15">
-
-      <label>روزهایی که می‌خواهی ارزیابی کنی</label>
-      <div id="dayChoices" class="day-choices"></div>
-
-      <div class="modal-actions">
-        <button class="primary-btn" id="createPageBtn">ساخت صفحه</button>
-        <button class="cancel-btn" data-close="pageModal">انصراف</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- انتخاب رنگ -->
-  <div class="modal hidden" id="colorModal">
-    <div class="modal-card small-modal">
-      <button class="close-btn" data-close="colorModal"><i data-lucide="x"></i></button>
-      <span class="eyebrow">DAILY EVALUATION</span>
-      <h2>رنگ موردنظرت را انتخاب کن</h2>
-      <p class="muted">فقط رنگ‌ها نمایش داده می‌شوند.</p>
-      <div id="colorChoices" class="color-choices"></div>
-      <button class="clear-color" id="clearColorBtn">پاک کردن ارزیابی</button>
-    </div>
-  </div>
-
-  <!-- مدیریت رنگ‌ها -->
-  <div class="modal hidden" id="gradesModal">
-    <div class="modal-card">
-      <button class="close-btn" data-close="gradesModal"><i data-lucide="x"></i></button>
-      <span class="eyebrow">CUSTOM COLORS</span>
-      <h2>مدیریت رنگ‌های ارزیابی</h2>
-      <div id="gradeList" class="grade-list"></div>
-
-      <div class="grade-form">
-        <label>نام رنگ (فقط در تنظیمات دیده می‌شود)</label>
-        <input id="gradeName" placeholder="مثلاً خوب">
-        <label>انتخاب رنگ</label>
-        <div class="color-input-row">
-          <input type="color" id="gradeColor" value="#35A879">
-          <input id="gradeHex" placeholder="#35A879" maxlength="7">
+      <section id="writingSection" class="hidden">
+        <div class="section-heading">
+          <div>
+            <h2>Daily Reflections</h2>
+            <p>Write a little about each day.</p>
+          </div>
         </div>
-        <button class="primary-btn full-btn" id="addGradeBtn">
-          <i data-lucide="plus"></i>
-          افزودن رنگ
-        </button>
-      </div>
+        <div id="writingContainer" class="writing-grid"></div>
+      </section>
+    </section>
+
+    <section id="emptyState" class="empty-state">
+      <div class="empty-icon"><i data-lucide="calendar-heart"></i></div>
+      <h2>Make room for your progress.</h2>
+      <p>Create your first page to begin tracking your journey.</p>
+      <button class="primary-btn" id="emptyNewBtn">
+        <i data-lucide="plus"></i> Create Your First Page
+      </button>
+    </section>
+  </main>
+
+  <!-- Create page modal -->
+  <div class="modal-backdrop hidden" id="pageModal">
+    <div class="modal">
+      <button class="close-btn" data-close="pageModal"><i data-lucide="x"></i></button>
+      <h2 id="pageModalTitle">Create a Page</h2>
+      <form id="pageForm">
+        <label>Page Name</label>
+        <input id="pageName" placeholder="e.g. Violin, Study, Exercise" required maxlength="45">
+
+        <label>Number of Weeks</label>
+        <input id="weekCount" type="number" min="1" max="52" value="4" required>
+
+        <label>Choose Your Days</label>
+        <div id="dayChoices" class="day-choices"></div>
+
+        <div class="modal-actions">
+          <button type="button" class="outline-btn" data-close="pageModal">Cancel</button>
+          <button type="submit" class="primary-btn">Save Page</button>
+        </div>
+      </form>
     </div>
   </div>
 
-  <!-- تنظیمات صفحه -->
-  <div class="modal hidden" id="settingsModal">
-    <div class="modal-card">
-      <button class="close-btn" data-close="settingsModal"><i data-lucide="x"></i></button>
-      <span class="eyebrow">PAGE SETTINGS</span>
-      <h2>تنظیمات صفحه</h2>
-      <label>عنوان صفحه</label>
-      <input id="editPageName">
-      <label>تعداد هفته‌ها</label>
-      <input id="editPageWeeks" type="number" min="1" max="200">
-      <label>روزهای ارزیابی</label>
-      <div id="editDayChoices" class="day-choices"></div>
-      <div class="modal-actions">
-        <button class="primary-btn" id="saveSettingsBtn">ذخیره تغییرات</button>
-        <button class="danger-btn" id="deletePageBtn">حذف صفحه</button>
-      </div>
+  <!-- Color picker modal -->
+  <div class="modal-backdrop hidden" id="colorModal">
+    <div class="modal small-modal">
+      <button class="close-btn" data-close="colorModal"><i data-lucide="x"></i></button>
+      <h2>Select a Color</h2>
+      <p>Choose a color for this day.</p>
+      <div id="colorSwatches" class="swatches"></div>
+      <button class="clear-btn" id="clearCellBtn">Clear Selection</button>
     </div>
+  </div>
+
+  <!-- Manage colors modal -->
+  <div class="modal hidden" id="colorsModal">
+    <button class="close-btn" data-close="colorsModal"><i data-lucide="x"></i></button>
+    <h2>Manage Colors</h2>
+    <p>Create your own color system.</p>
+    <div id="colorManager"></div>
+    <form id="colorForm" class="color-form">
+      <label>Color Name</label>
+      <input id="colorName" placeholder="e.g. Excellent" required maxlength="30">
+      <label>Choose Color</label>
+      <div class="color-input-row">
+        <input id="colorValue" type="color" value="#17243B">
+        <input id="colorHex" value="#17243B" maxlength="7" aria-label="Hex color">
+      </div>
+      <button class="primary-btn" type="submit">Add Color</button>
+    </form>
   </div>
 
   <div id="toast" class="toast"></div>
+
   <script src="script.js"></script>
 </body>
 </html>
