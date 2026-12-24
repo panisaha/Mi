@@ -1,10 +1,7 @@
 
-const DAYS = [
-  "Monday", "Tuesday", "Wednesday", "Thursday",
-  "Friday", "Saturday", "Sunday"
-];
-
-const REMINDER_MESSAGES = [
+const STORAGE_KEY = "daymark_data_v2";
+const PERSIAN_MONTHS = ["ف","ا","خ","ت","م","ش","م","آ","آ","د","ب","ا"];
+const REMINDERS = [
   "امروزت رو ثبت کردی؟ 🌱",
   "یه لحظه برای خودت وقت بذار.",
   "بیا ببین امروز چطور گذشت.",
@@ -15,537 +12,806 @@ const REMINDER_MESSAGES = [
   "یه روز دیگه، یه فرصت دیگه برای پیشرفت."
 ];
 
-const STORAGE_KEY = "daymark_data_v1";
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
 
 let data = loadData();
-let activePageId = data.activePageId;
+let currentPageId = null;
 let activeTab = "table";
-let selectedCell = null;
 let editingPageId = null;
-let reminderEnabled = false;
+let cellTarget = null;
+let colorTarget = null;
+let chosenColor = "#334155";
+let hsv = {h:215,s:.45,v:.35};
+let toastTimer;
 
-function loadData() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (saved && Array.isArray(saved.pages)) return saved;
-  } catch (error) {
-    console.error("Could not load Daymark data:", error);
-  }
-  return { pages: [], activePageId: null, lastReminderDate: null };
+function uid(){
+  return Math.random().toString(36).slice(2,10);
 }
 
-function saveData() {
+function loadData(){
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+      pages: [],
+      reminders: false
+    };
+  } catch {
+    return {pages: [], reminders: false};
+  }
+}
+
+function save(){
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 }
 
-function makeId() {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+function currentPage(){
+  return data.pages.find(p => p.id === currentPageId);
 }
 
-function activePage() {
-  return data.pages.find(page => page.id === activePageId);
+function escapeHTML(s){
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
 }
 
-function showToast(message) {
-  const toast = document.getElementById("toast");
-  toast.textContent = message;
-  toast.classList.add("show");
-  setTimeout(() => toast.classList.remove("show"), 2300);
+function toast(msg){
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
 }
 
-function refreshIcons() {
-  if (window.lucide) lucide.createIcons();
+function openModal(id){
+  $("#"+id).classList.add("open");
 }
 
-function showModal(id) {
-  document.getElementById(id).classList.remove("hidden");
+function closeModal(id){
+  $("#"+id).classList.remove("open");
 }
 
-function hideModal(id) {
-  document.getElementById(id).classList.add("hidden");
+function iconRefresh(){
+  if(window.lucide) lucide.createIcons();
 }
 
-document.querySelectorAll("[data-close]").forEach(button => {
-  button.addEventListener("click", () => hideModal(button.dataset.close));
-});
-
-function render() {
-  renderSidebar();
-
-  const page = activePage();
-  const workspace = document.getElementById("workspace");
-  const emptyState = document.getElementById("emptyState");
-
-  if (!page) {
-    workspace.classList.add("hidden");
-    emptyState.classList.remove("hidden");
-    document.getElementById("pageTitle").textContent = "Welcome to Daymark";
-    document.getElementById("pageSubtitle").textContent =
-      "Your journey, one day at a time.";
-  } else {
-    workspace.classList.remove("hidden");
-    emptyState.classList.add("hidden");
-    document.getElementById("pageTitle").textContent = page.name;
-    document.getElementById("pageSubtitle").textContent =
-      "Your personal progress tracker.";
-
-    renderTable();
-    renderWriting();
-  }
-
-  refreshIcons();
+function makePage(name, view){
+  return {
+    id: uid(),
+    name,
+    view,
+    grades: [],
+    marks: {},
+    notes: {}
+  };
 }
 
-function renderSidebar() {
-  const list = document.getElementById("pageList");
-  list.innerHTML = "";
+function render(){
+  $("#pageList").innerHTML = data.pages.map(p => `
+    <button class="page-item ${p.id===currentPageId?"active":""}" data-page="${p.id}">
+      <i data-lucide="${p.view==="yearly"?"calendar-range":"calendar-days"}"></i>
+      <span class="page-name">${escapeHTML(p.name)}</span>
+    </button>
+  `).join("");
 
-  data.pages.forEach(page => {
-    const button = document.createElement("button");
-    button.className = "page-link" +
-      (page.id === activePageId ? " active" : "");
+  const p = currentPage();
 
-    button.innerHTML = `<i data-lucide="folder"></i><span></span>`;
-    button.querySelector("span").textContent = page.name;
+  $("#emptyState").hidden = !!p;
+  $("#workspace").hidden = !p;
+  $("#settingsBtn").style.visibility = p ? "visible" : "hidden";
 
-    button.addEventListener("click", () => {
-      activePageId = page.id;
-      data.activePageId = page.id;
-      saveData();
-      render();
-    });
-
-    list.appendChild(button);
-  });
-}
-
-function renderTable() {
-  const page = activePage();
-  if (!page) return;
-
-  const table = document.createElement("table");
-  const thead = document.createElement("thead");
-  const headRow = document.createElement("tr");
-
-  ["Week", ...page.days].forEach(day => {
-    const th = document.createElement("th");
-    th.textContent = day;
-    headRow.appendChild(th);
-  });
-
-  thead.appendChild(headRow);
-  table.appendChild(thead);
-
-  const tbody = document.createElement("tbody");
-
-  for (let week = 1; week <= page.weeks; week++) {
-    const row = document.createElement("tr");
-    const label = document.createElement("td");
-    label.textContent = `Week ${week}`;
-    row.appendChild(label);
-
-    page.days.forEach(day => {
-      const cell = document.createElement("td");
-      cell.className = "day-cell";
-
-      const key = `${week}_${day}`;
-      const colorId = page.evaluations[key];
-      const color = page.colors.find(item => item.id === colorId);
-
-      const dot = document.createElement("span");
-      dot.className = "cell-dot";
-      dot.style.backgroundColor = color ? color.hex : "white";
-
-      cell.appendChild(dot);
-      cell.addEventListener("click", () => openColorPicker(key));
-      row.appendChild(cell);
-    });
-
-    tbody.appendChild(row);
-  }
-
-  table.appendChild(tbody);
-
-  const container = document.getElementById("tableContainer");
-  container.replaceChildren(table);
-}
-
-function renderWriting() {
-  const page = activePage();
-  if (!page) return;
-
-  const container = document.getElementById("writingContainer");
-  container.innerHTML = "";
-
-  for (let week = 1; week <= page.weeks; week++) {
-    page.days.forEach(day => {
-      const key = `${week}_${day}`;
-
-      const card = document.createElement("div");
-      card.className = "note-card";
-
-      const heading = document.createElement("h3");
-      heading.textContent = `Week ${week} · ${day}`;
-
-      const textarea = document.createElement("textarea");
-      textarea.placeholder = "Write your thoughts about this day...";
-      textarea.value = page.notes[key] || "";
-
-      textarea.addEventListener("input", () => {
-        page.notes[key] = textarea.value;
-        saveData();
-      });
-
-      card.append(heading, textarea);
-      container.appendChild(card);
-    });
-  }
-}
-
-function openColorPicker(key) {
-  const page = activePage();
-  if (!page) return;
-
-  selectedCell = key;
-  const container = document.getElementById("colorSwatches");
-  container.innerHTML = "";
-
-  if (!page.colors.length) {
-    const message = document.createElement("p");
-    message.textContent = "Add colors in Manage Colors first.";
-    container.appendChild(message);
-  }
-
-  page.colors.forEach(color => {
-    const button = document.createElement("button");
-    button.className = "swatch";
-    button.style.backgroundColor = color.hex;
-    button.title = "Select color";
-    button.setAttribute("aria-label", "Select color");
-
-    button.addEventListener("click", () => {
-      page.evaluations[key] = color.id;
-      saveData();
-      renderTable();
-      hideModal("colorModal");
-    });
-
-    container.appendChild(button);
-  });
-
-  showModal("colorModal");
-}
-
-document.getElementById("clearCellBtn").addEventListener("click", () => {
-  const page = activePage();
-  if (page && selectedCell) {
-    delete page.evaluations[selectedCell];
-    saveData();
-    renderTable();
-  }
-  hideModal("colorModal");
-});
-
-function openColorManager() {
-  renderColorManager();
-  showModal("colorsModal");
-}
-
-function renderColorManager() {
-  const page = activePage();
-  if (!page) return;
-
-  const container = document.getElementById("colorManager");
-  container.innerHTML = "";
-
-  if (!page.colors.length) {
-    const empty = document.createElement("p");
-    empty.textContent = "No colors yet. Add your first color below.";
-    container.appendChild(empty);
-  }
-
-  page.colors.forEach(color => {
-    const item = document.createElement("div");
-    item.className = "color-item";
-
-    const name = document.createElement("span");
-    name.className = "color-item-name";
-
-    const dot = document.createElement("span");
-    dot.className = "cell-dot";
-    dot.style.backgroundColor = color.hex;
-
-    const label = document.createElement("span");
-    label.textContent = `${color.name} (${color.hex})`;
-    name.append(dot, label);
-
-    const remove = document.createElement("button");
-    remove.className = "delete-color";
-    remove.textContent = "Delete";
-
-    remove.addEventListener("click", () => {
-      const used = Object.values(page.evaluations).includes(color.id);
-
-      const message = used
-        ? "This color is currently used in your table. Delete it and clear those evaluations?"
-        : "Delete this color?";
-
-      if (!confirm(message)) return;
-
-      Object.keys(page.evaluations).forEach(key => {
-        if (page.evaluations[key] === color.id) {
-          delete page.evaluations[key];
-        }
-      });
-
-      page.colors = page.colors.filter(item => item.id !== color.id);
-      saveData();
-      renderColorManager();
-      renderTable();
-    });
-
-    item.append(name, remove);
-    container.appendChild(item);
-  });
-}
-
-document.getElementById("colorValue").addEventListener("input", event => {
-  document.getElementById("colorHex").value =
-    event.target.value.toUpperCase();
-});
-
-document.getElementById("colorHex").addEventListener("input", event => {
-  const value = event.target.value.trim();
-  if (/^#[0-9a-fA-F]{6}$/.test(value)) {
-    document.getElementById("colorValue").value = value;
-  }
-});
-
-document.getElementById("colorForm").addEventListener("submit", event => {
-  event.preventDefault();
-
-  const page = activePage();
-  const name = document.getElementById("colorName").value.trim();
-  const hex = document.getElementById("colorHex").value.trim();
-
-  if (!page || !name || !/^#[0-9a-fA-F]{6}$/.test(hex)) {
-    showToast("Please enter a valid color name and HEX code.");
+  if(!p){
+    $("#pageTitle").textContent = "Welcome to Daymark";
+    $("#pageSubtitle").textContent = "A little progress, every day.";
+    iconRefresh();
     return;
   }
 
-  page.colors.push({ id: makeId(), name, hex });
-  saveData();
+  $("#pageTitle").textContent = p.name;
+  $("#pageSubtitle").textContent =
+    p.view === "monthly"
+      ? "Your monthly progress, one day at a time."
+      : "A whole year of small steps.";
 
-  document.getElementById("colorName").value = "";
-  renderColorManager();
-  showToast("Color added!");
-});
+  $$("#viewSwitch button").forEach(b =>
+    b.classList.toggle("active", b.dataset.view === p.view)
+  );
 
-function openPageForm(page = null) {
-  editingPageId = page ? page.id : null;
+  $("#tablePanel").hidden = activeTab !== "table";
+  $("#writingPanel").hidden = activeTab !== "writing";
 
-  document.getElementById("pageModalTitle").textContent =
-    page ? "Edit Page" : "Create a Page";
+  $$(".tab").forEach(b =>
+    b.classList.toggle("active", b.dataset.tab === activeTab)
+  );
 
-  document.getElementById("pageName").value = page ? page.name : "";
-  document.getElementById("weekCount").value = page ? page.weeks : 4;
-
-  const choices = document.getElementById("dayChoices");
-  choices.innerHTML = "";
-
-  DAYS.forEach(day => {
-    const label = document.createElement("label");
-    label.className = "day-option";
-
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.value = day;
-    checkbox.checked = page ? page.days.includes(day) :
-      ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].includes(day);
-
-    label.append(checkbox, document.createTextNode(day.slice(0, 3)));
-    choices.appendChild(label);
-  });
-
-  showModal("pageModal");
+  renderTable();
+  renderLegend();
+  renderWriting();
+  iconRefresh();
 }
 
-document.getElementById("pageForm").addEventListener("submit", event => {
-  event.preventDefault();
+function renderTable(){
+  const p = currentPage();
+  if(!p) return;
 
-  const name = document.getElementById("pageName").value.trim();
-  const weeks = Number(document.getElementById("weekCount").value);
+  if(p.view === "monthly"){
+    let html = '<table class="eval-table"><thead><tr><th></th>';
 
-  const days = [...document.querySelectorAll("#dayChoices input:checked")]
-    .map(input => input.value);
+    html += [1,2,3,4,5]
+      .map(n => `<th>WEEK ${n}</th>`)
+      .join("");
 
-  if (!name || !Number.isInteger(weeks) || weeks < 1 || weeks > 52) {
-    showToast("Please enter a valid page name and week count.");
-    return;
-  }
+    html += '</tr></thead><tbody>';
 
-  if (!days.length) {
-    showToast("Please select at least one day.");
-    return;
-  }
+    for(let day=1; day<=7; day++){
+      html += `<tr><th>DAY ${day}</th>`;
 
-  let page;
+      for(let week=0; week<5; week++){
+        const n = week*7+day;
+        html += cellHTML(p, n, n<=31, `Day ${n}`);
+      }
 
-  if (editingPageId) {
-    page = data.pages.find(item => item.id === editingPageId);
+      html += "</tr>";
+    }
 
-    const removedDays = page.days.filter(day => !days.includes(day));
-    const removedWeeks = page.weeks > weeks;
-
-    const hasData = Object.keys(page.notes).some(key =>
-      removedDays.some(day => key.endsWith(`_${day}`)) ||
-      (removedWeeks && Number(key.split("_")[0]) > weeks)
-    ) || Object.keys(page.evaluations).some(key =>
-      removedDays.some(day => key.endsWith(`_${day}`)) ||
-      (removedWeeks && Number(key.split("_")[0]) > weeks)
-    );
-
-    if (hasData && !confirm(
-      "Some existing entries belong to removed days or weeks. Continue and delete those entries?"
-    )) return;
-
-    page.name = name;
-    page.weeks = weeks;
-    page.days = days;
-
-    [page.notes, page.evaluations].forEach(collection => {
-      Object.keys(collection).forEach(key => {
-        const [week, day] = key.split("_");
-        if (!days.includes(day) || Number(week) > weeks) {
-          delete collection[key];
-        }
-      });
-    });
+    html += "</tbody></table>";
+    $("#evaluationTable").innerHTML = html;
 
   } else {
-    page = {
-      id: makeId(),
-      name,
-      weeks,
-      days,
-      colors: [],
-      evaluations: {},
-      notes: {}
+    let html = '<table class="year-table"><thead><tr><th>DAY</th>';
+
+    html += PERSIAN_MONTHS
+      .map(m => `<th>${m}</th>`)
+      .join("");
+
+    html += '</tr></thead><tbody>';
+
+    for(let day=1; day<=31; day++){
+      html += `<tr><th class="day-label">${day}</th>`;
+
+      for(let month=0; month<12; month++){
+        const key = `${month+1}-${day}`;
+        const grade = p.marks[key];
+        const g = p.grades.find(x => x.id === grade);
+
+        html += `
+          <td data-cell="${key}" title="${month+1} / Day ${day}">
+            ${g ? `<span class="grade-dot" style="background:${g.color}"></span>` : ""}
+          </td>
+        `;
+      }
+
+      html += "</tr>";
+    }
+
+    html += "</tbody></table>";
+    $("#evaluationTable").innerHTML = html;
+  }
+}
+
+function cellHTML(p, n, valid, label){
+  if(!valid) return '<td class="empty-cell"></td>';
+
+  const g = p.grades.find(x => x.id === p.marks[String(n)]);
+
+  return `
+    <td data-cell="${n}" title="${label}">
+      <span class="day-num">${n}</span>
+      ${g ? `<span class="grade-dot" style="background:${g.color}"></span>` : ""}
+    </td>
+  `;
+}
+
+function renderLegend(){
+  const p = currentPage();
+  if(!p) return;
+
+  $("#gradeLegend").innerHTML = p.grades.length
+    ? p.grades.map(g => `
+        <div class="legend-item">
+          <span class="legend-swatch" style="background:${g.color}"></span>
+          <span class="legend-name">${escapeHTML(g.name)}</span>
+        </div>
+      `).join("")
+    : '<p class="empty-grades">No grades yet.</p>';
+}
+
+function noteKeys(p){
+  if(p.view === "monthly"){
+    return Array.from({length:35}, (_,i) => ({
+      key:`day-${i+1}`,
+      title:`Day ${i+1}`,
+      sub:`Week ${Math.floor(i/7)+1}`
+    }));
+  }
+
+  return Array.from({length:372}, (_,i) => {
+    const m = Math.floor(i/31);
+    const d = i%31+1;
+
+    return {
+      key:`month-${m+1}-day-${d}`,
+      title:`${[
+        "Farvardin","Ordibehesht","Khordad","Tir",
+        "Mordad","Shahrivar","Mehr","Aban",
+        "Azar","Dey","Bahman","Esfand"
+      ][m]} · Day ${d}`,
+      sub:"Yearly notes"
     };
+  });
+}
 
-    data.pages.push(page);
+function renderWriting(){
+  const p = currentPage();
+  if(!p) return;
+
+  const keys = noteKeys(p);
+
+  $("#writingContainer").innerHTML = keys.map(n => `
+    <article class="writing-card">
+      <h3>
+        ${n.title}
+        <span style="color:#a1a9b5;font-weight:500">· ${n.sub}</span>
+      </h3>
+      <textarea data-note="${n.key}" placeholder="Write your thoughts...">${escapeHTML(p.notes[n.key]||"")}</textarea>
+    </article>
+  `).join("");
+}
+
+function openGradeEditor(){
+  const p = currentPage();
+  if(!p) return;
+
+  $("#gradeCount").value = Math.max(1, p.grades.length || 3);
+  buildGradeEditor(p.grades);
+  openModal("gradesModal");
+}
+
+function buildGradeEditor(existing=[]){
+  let count = Math.max(1, Math.min(20, Number($("#gradeCount").value)||1));
+
+  $("#gradeCount").value = count;
+
+  $("#gradeEditor").innerHTML = Array.from({length:count}, (_,i) => {
+    const g = existing[i] || {};
+
+    return `
+      <div class="grade-edit-row">
+        <span class="grade-index">${i+1}</span>
+        <input class="grade-name-input" maxlength="24"
+          placeholder="Grade name" value="${escapeHTML(g.name||"")}">
+        <button type="button" class="color-chip"
+          data-grade-color="${i}"
+          style="--chip:${g.color||"#334155"}"
+          aria-label="Choose grade ${i+1} color"></button>
+        <input type="hidden" class="grade-color-input" value="${g.color||""}">
+      </div>
+    `;
+  }).join("");
+}
+
+function saveGrades(){
+  const p = currentPage();
+  if(!p) return;
+
+  const rows = $$(".grade-edit-row");
+  const grades = [];
+
+  for(let i=0; i<rows.length; i++){
+    const name = rows[i].querySelector(".grade-name-input").value.trim();
+    const color = rows[i].querySelector(".grade-color-input").value;
+
+    if(!name || !color){
+      toast("Add a name and choose a color for every grade.");
+      return;
+    }
+
+    grades.push({
+      id: p.grades[i]?.id || uid(),
+      name,
+      color
+    });
   }
 
-  activePageId = page.id;
-  data.activePageId = page.id;
+  const keep = new Set(grades.map(g => g.id));
 
-  saveData();
-  hideModal("pageModal");
+  Object.keys(p.marks).forEach(k => {
+    if(!keep.has(p.marks[k])) delete p.marks[k];
+  });
+
+  p.grades = grades;
+  save();
+  closeModal("gradesModal");
   render();
-  showToast("Page saved successfully!");
-});
+  toast("Grades saved");
+}
 
-document.getElementById("settingsBtn").addEventListener("click", () => {
-  const page = activePage();
-  if (!page) return;
+function openCell(key){
+  const p = currentPage();
+  if(!p) return;
 
-  if (!confirm("Edit this page's settings?")) return;
-  openPageForm(page);
-});
+  if(!p.grades.length){
+    toast("Create your grades first.");
+    openGradeEditor();
+    return;
+  }
 
-function deleteCurrentPage() {
-  const page = activePage();
-  if (!page) return;
+  cellTarget = key;
 
-  if (!confirm(`Delete "${page.name}" and all its data?`)) return;
+  $("#cellModalTitle").textContent =
+    p.view === "monthly"
+      ? `Day ${key}`
+      : `Month ${key.split("-")[0]} · Day ${key.split("-")[1]}`;
 
-  data.pages = data.pages.filter(item => item.id !== page.id);
-  activePageId = data.pages[0]?.id || null;
-  data.activePageId = activePageId;
+  $("#cellGradeChoices").innerHTML = p.grades.map(g => `
+    <button class="cell-grade-choice" data-grade="${g.id}">
+      <span class="legend-swatch" style="background:${g.color}"></span>
+      ${escapeHTML(g.name)}
+    </button>
+  `).join("");
 
-  saveData();
+  openModal("cellModal");
+}
+
+function setCellGrade(id){
+  const p = currentPage();
+  if(!p || !cellTarget) return;
+
+  if(id) p.marks[cellTarget] = id;
+  else delete p.marks[cellTarget];
+
+  save();
+  closeModal("cellModal");
+  renderTable();
+}
+
+function openPageModal(id=null){
+  editingPageId = id;
+
+  const p = id ? data.pages.find(x => x.id === id) : null;
+
+  $("#pageModalTitle").textContent = p ? "Page settings" : "Create a page";
+  $("#pageNameInput").value = p?.name || "";
+  $("#pageViewInput").value = p?.view || "monthly";
+
+  openModal("pageModal");
+}
+
+function deletePage(){
+  const p = currentPage();
+  if(!p) return;
+
+  if(!confirm(`Delete "${p.name}" and all its evaluations and notes? This cannot be undone.`))
+    return;
+
+  data.pages = data.pages.filter(x => x.id !== p.id);
+  currentPageId = data.pages[0]?.id || null;
+
+  save();
   render();
 }
 
-document.getElementById("manageColorsBtn").addEventListener("click", openColorManager);
+function renderDate(){
+  $("#todayLabel").textContent =
+    new Intl.DateTimeFormat("en", {
+      weekday:"short",
+      month:"short",
+      day:"numeric",
+      year:"numeric"
+    }).format(new Date());
+}
 
-document.getElementById("newPageBtn").addEventListener("click", () => openPageForm());
-document.getElementById("emptyNewBtn").addEventListener("click", () => openPageForm());
+function toggleReminder(on){
+  data.reminders = on;
+  save();
 
-document.querySelectorAll(".tab").forEach(button => {
-  button.addEventListener("click", () => {
-    activeTab = button.dataset.tab;
-
-    document.querySelectorAll(".tab").forEach(tab =>
-      tab.classList.toggle("active", tab === button)
-    );
-
-    document.getElementById("tableSection").classList.toggle(
-      "hidden", activeTab !== "table"
-    );
-
-    document.getElementById("writingSection").classList.toggle(
-      "hidden", activeTab !== "writing"
-    );
-  });
-});
-
-// Persian daily reminders at 9 PM while this page is open.
-document.getElementById("reminderBtn").addEventListener("click", async () => {
-  if (!("Notification" in window)) {
-    showToast("Notifications are not supported in this browser.");
-    return;
-  }
-
-  if (!window.isSecureContext) {
-    showToast("Use HTTPS or localhost to enable notifications.");
-    return;
-  }
-
-  const permission = await Notification.requestPermission();
-
-  if (permission === "granted") {
-    reminderEnabled = true;
-    showToast("Persian reminders enabled for when Daymark is open.");
-    checkReminder();
+  if(on && "Notification" in window && Notification.permission === "default"){
+    Notification.requestPermission().then(() => toast("Reminder setting saved."));
   } else {
-    showToast("Notification permission was not granted.");
+    toast(on
+      ? "Daily reminder enabled while Daymark is open."
+      : "Daily reminder disabled."
+    );
   }
-});
+}
 
-function checkReminder() {
-  if (!reminderEnabled || !("Notification" in window)) return;
-  if (Notification.permission !== "granted") return;
+let lastReminderDay = "";
+
+function checkReminder(){
+  if(!data.reminders) return;
 
   const now = new Date();
-  const dateKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+  const day = now.toDateString();
 
-  if (now.getHours() === 21 &&
-      now.getMinutes() === 0 &&
-      data.lastReminderDate !== dateKey) {
+  if(now.getHours() === 21 &&
+     now.getMinutes() === 0 &&
+     lastReminderDay !== day){
 
-    const message = REMINDER_MESSAGES[
-      Math.floor(Math.random() * REMINDER_MESSAGES.length)
-    ];
+    lastReminderDay = day;
 
-    new Notification("یادآوری Daymark 🌙", {
-      body: message
-    });
+    const msg = REMINDERS[Math.floor(Math.random()*REMINDERS.length)];
 
-    data.lastReminderDate = dateKey;
-    saveData();
+    if("Notification" in window && Notification.permission === "granted"){
+      new Notification("Daymark", {body:msg});
+    } else {
+      toast(msg);
+    }
   }
 }
 
-setInterval(checkReminder, 20000);
+function hsvToRgb(h,s,v){
+  let f = (n,k=(n+h/60)%6) =>
+    v-v*s*Math.max(Math.min(k,4-k,1),0);
 
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) checkReminder();
+  return [
+    Math.round(f(5)*255),
+    Math.round(f(3)*255),
+    Math.round(f(1)*255)
+  ];
+}
+
+function rgbHex([r,g,b]){
+  return "#" + [r,g,b]
+    .map(x => x.toString(16).padStart(2,"0"))
+    .join("")
+    .toUpperCase();
+}
+
+function hexRgb(hex){
+  let h = hex.replace("#","");
+
+  if(h.length === 3){
+    h = h.split("").map(x => x+x).join("");
+  }
+
+  if(!/^[0-9a-f]{6}$/i.test(h)) return null;
+
+  return [0,2,4].map(i => parseInt(h.slice(i,i+2),16));
+}
+
+function rgbHsv([r,g,b]){
+  r/=255;
+  g/=255;
+  b/=255;
+
+  let max = Math.max(r,g,b);
+  let min = Math.min(r,g,b);
+  let d = max-min;
+  let h = 0;
+  let s = max===0 ? 0 : d/max;
+
+  if(d){
+    switch(max){
+      case r:
+        h = (g-b)/d+(g<b?6:0);
+        break;
+      case g:
+        h = (b-r)/d+2;
+        break;
+      default:
+        h = (r-g)/d+4;
+    }
+
+    h *= 60;
+  }
+
+  return {h,s,v:max};
+}
+
+function updateColorUI(){
+  chosenColor = rgbHex(hsvToRgb(hsv.h,hsv.s,hsv.v));
+
+  $("#colorPreview").style.background = chosenColor;
+  $("#colorHexLabel").textContent = chosenColor;
+  $("#hexInput").value = chosenColor;
+
+  drawSpectrum();
+}
+
+function drawSpectrum(){
+  const c = $("#spectrum");
+  const ctx = c.getContext("2d");
+  const w = c.width;
+  const h = c.height;
+
+  const grad = ctx.createLinearGradient(0,0,w,0);
+  grad.addColorStop(0,"#fff");
+  grad.addColorStop(1,`hsl(${hsv.h},100%,50%)`);
+
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,w,h);
+
+  const white = ctx.createLinearGradient(0,0,0,h);
+  white.addColorStop(0,"rgba(0,0,0,0)");
+  white.addColorStop(1,"#000");
+
+  ctx.fillStyle = white;
+  ctx.fillRect(0,0,w,h);
+
+  const x = hsv.s*w;
+  const y = (1-hsv.v)*h;
+
+  ctx.beginPath();
+  ctx.arc(x,y,7,0,Math.PI*2);
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x,y,8,0,Math.PI*2);
+  ctx.strokeStyle = "#17243b";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+function drawHue(){
+  const c = $("#hueBar");
+  const ctx = c.getContext("2d");
+  const g = ctx.createLinearGradient(0,0,c.width,0);
+
+  for(let i=0; i<=6; i++){
+    g.addColorStop(i/6,`hsl(${i*60},100%,50%)`);
+  }
+
+  ctx.fillStyle = g;
+  ctx.fillRect(0,0,c.width,c.height);
+}
+
+function openColorPicker(index){
+  colorTarget = index;
+
+  const input = $$(".grade-color-input")[index];
+
+  if(input.value){
+    hsv = rgbHsv(hexRgb(input.value));
+  } else {
+    hsv = {h:215,s:.45,v:.35};
+  }
+
+  updateColorUI();
+  drawHue();
+  openModal("colorModal");
+}
+
+function applyColor(){
+  const val = $("#hexInput").value.trim();
+  const rgb = hexRgb(val);
+
+  if(!rgb){
+    toast("Enter a valid HEX color.");
+    return;
+  }
+
+  chosenColor = rgbHex(rgb);
+
+  const input = $$(".grade-color-input")[colorTarget];
+  input.value = chosenColor;
+
+  const chip = $$("[data-grade-color]")[colorTarget];
+  chip.style.setProperty("--chip", chosenColor);
+
+  closeModal("colorModal");
+}
+
+function canvasPoint(e,canvas){
+  const r = canvas.getBoundingClientRect();
+
+  return {
+    x:(e.clientX-r.left)*canvas.width/r.width,
+    y:(e.clientY-r.top)*canvas.height/r.height
+  };
+}
+
+function pickSpectrum(e){
+  const p = canvasPoint(e,$("#spectrum"));
+
+  hsv.s = Math.max(0,Math.min(1,p.x/$("#spectrum").width));
+  hsv.v = 1-Math.max(0,Math.min(1,p.y/$("#spectrum").height));
+
+  updateColorUI();
+}
+
+function pickHue(e){
+  const p = canvasPoint(e,$("#hueBar"));
+
+  hsv.h = Math.max(0,Math.min(359,p.x/$("#hueBar").width*360));
+
+  updateColorUI();
+}
+
+// Page controls
+$("#newPageBtn").addEventListener("click", () => openPageModal());
+$("#emptyNewPage").addEventListener("click", () => openPageModal());
+
+$("#pageList").addEventListener("click", e => {
+  const b = e.target.closest("[data-page]");
+
+  if(b){
+    currentPageId = b.dataset.page;
+    activeTab = "table";
+    render();
+  }
 });
 
-if (!activePageId && data.pages.length) {
-  activePageId = data.pages[0].id;
-  data.activePageId = activePageId;
+$("#pageForm").addEventListener("submit", e => {
+  e.preventDefault();
+
+  const name = $("#pageNameInput").value.trim();
+  if(!name) return;
+
+  if(editingPageId){
+    const p = data.pages.find(x => x.id === editingPageId);
+    p.name = name;
+    p.view = $("#pageViewInput").value;
+  } else {
+    const p = makePage(name,$("#pageViewInput").value);
+    data.pages.push(p);
+    currentPageId = p.id;
+  }
+
+  save();
+  closeModal("pageModal");
+  render();
+});
+
+$("#settingsBtn").addEventListener("click", () => {
+  const p = currentPage();
+  if(!p) return;
+
+  openPageModal(p.id);
+
+  const form = $("#pageForm");
+
+  if(!$("#deletePageBtn")){
+    const b = document.createElement("button");
+
+    b.type = "button";
+    b.id = "deletePageBtn";
+    b.className = "text-btn";
+    b.textContent = "Delete page";
+    b.addEventListener("click",deletePage);
+
+    form.querySelector(".modal-actions").prepend(b);
+  }
+});
+
+// View switch
+$("#viewSwitch").addEventListener("click", e => {
+  const b = e.target.closest("[data-view]");
+  if(!b) return;
+
+  const p = currentPage();
+
+  if(p){
+    p.view = b.dataset.view;
+    save();
+    render();
+  }
+});
+
+// Tabs
+$$(".tab").forEach(b => {
+  b.addEventListener("click", () => {
+    activeTab = b.dataset.tab;
+    render();
+  });
+});
+
+// Evaluation table
+$("#evaluationTable").addEventListener("click", e => {
+  const td = e.target.closest("[data-cell]");
+  if(td) openCell(td.dataset.cell);
+});
+
+// Grades
+$("#manageGradesBtn").addEventListener("click",openGradeEditor);
+$("#addGradeBtn").addEventListener("click",openGradeEditor);
+
+$("#gradeCount").addEventListener("change", () =>
+  buildGradeEditor(currentPage()?.grades||[])
+);
+
+$("#countMinus").addEventListener("click", () => {
+  $("#gradeCount").value = Math.max(1,Number($("#gradeCount").value)-1);
+  buildGradeEditor(currentPage()?.grades||[]);
+});
+
+$("#countPlus").addEventListener("click", () => {
+  $("#gradeCount").value = Math.min(20,Number($("#gradeCount").value)+1);
+  buildGradeEditor(currentPage()?.grades||[]);
+});
+
+$("#gradeEditor").addEventListener("click", e => {
+  const b = e.target.closest("[data-grade-color]");
+  if(b) openColorPicker(Number(b.dataset.gradeColor));
+});
+
+$("#saveGradesBtn").addEventListener("click",saveGrades);
+
+$("#cellGradeChoices").addEventListener("click", e => {
+  const b = e.target.closest("[data-grade]");
+  if(b) setCellGrade(b.dataset.grade);
+});
+
+$("#clearCellGrade").addEventListener("click", () => setCellGrade(null));
+
+// Written evaluation
+$("#writingContainer").addEventListener("input", e => {
+  const t = e.target.closest("[data-note]");
+
+  if(t){
+    const p = currentPage();
+    p.notes[t.dataset.note] = t.value;
+    save();
+  }
+});
+
+// Reminder
+$("#reminderToggle").checked = !!data.reminders;
+
+$("#reminderToggle").addEventListener("change", e =>
+  toggleReminder(e.target.checked)
+);
+
+// Modal controls
+$$(".close-modal").forEach(b => {
+  b.addEventListener("click", () =>
+    closeModal(b.dataset.close || b.closest(".modal-backdrop").id)
+  );
+});
+
+$$(".modal-backdrop").forEach(m => {
+  m.addEventListener("click", e => {
+    if(e.target === m) closeModal(m.id);
+  });
+});
+
+// Color picker
+$("#spectrum").addEventListener("pointerdown", e => {
+  e.currentTarget.setPointerCapture(e.pointerId);
+  pickSpectrum(e);
+});
+
+$("#spectrum").addEventListener("pointermove", e => {
+  if(e.buttons) pickSpectrum(e);
+});
+
+$("#hueBar").addEventListener("pointerdown", e => {
+  e.currentTarget.setPointerCapture(e.pointerId);
+  pickHue(e);
+});
+
+$("#hueBar").addEventListener("pointermove", e => {
+  if(e.buttons) pickHue(e);
+});
+
+$("#hexInput").addEventListener("input", e => {
+  const rgb = hexRgb(e.target.value);
+
+  if(rgb){
+    hsv = rgbHsv(rgb);
+    chosenColor = rgbHex(rgb);
+    $("#colorPreview").style.background = chosenColor;
+    $("#colorHexLabel").textContent = chosenColor;
+    drawSpectrum();
+  }
+});
+
+$("#applyColorBtn").addEventListener("click",applyColor);
+
+// Initialize
+$("#todayLabel").textContent = "";
+renderDate();
+
+setInterval(checkReminder,15000);
+
+if(data.pages.length){
+  currentPageId = data.pages[0].id;
 }
 
 render();
+drawHue();
+iconRefresh();
