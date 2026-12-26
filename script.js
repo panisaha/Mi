@@ -530,12 +530,20 @@ function renderGradeEditor() {
             maxlength="25"
           >
 
-          <input
-            type="color"
-            class="grade-color-input"
-            data-index="${index}"
-            value="${escapeHTML(grade.color)}"
-          >
+          <div class="custom-color-picker" data-index="${index}">
+  <div class="color-preview" style="background:${escapeHTML(grade.color)}"></div>
+  <input
+    type="text"
+    class="grade-color-hex"
+    data-index="${index}"
+    value="${escapeHTML(grade.color)}"
+    maxlength="7"
+    placeholder="#800020"
+  >
+  <button type="button" class="copy-color" data-index="${index}">
+    Copy
+  </button>
+</div>
 
           <button
             class="icon-btn remove-grade"
