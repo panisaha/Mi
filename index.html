@@ -1,4 +1,5 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -8,23 +9,38 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="./style.css">
+  <script src="https://unpkg.com/lucide@latest" defer></script>
+  <script src="./script.js" defer></script>
 </head>
 <body>
 <div class="app-shell">
   <aside class="sidebar">
-    <a class="brand" href="#"><span class="brand-mark"><i data-lucide="sun"></i></span><span>daymark</span></a>
-    <button class="primary-btn new-page" id="newPageBtn"><i data-lucide="plus"></i> New page</button>
+    <a class="brand" href="#">
+      <span class="brand-mark"><i data-lucide="sun"></i></span>
+      <span>daymark</span>
+    </a>
+
+    <button class="primary-btn new-page" id="newPageBtn">
+      <i data-lucide="plus"></i><span>New page</span>
+    </button>
+
     <div class="side-label">YOUR PAGES</div>
     <nav id="pageList" class="page-list" aria-label="Your pages"></nav>
+
     <div class="sidebar-bottom">
       <div class="reminder-card">
         <div class="reminder-icon"><i data-lucide="bell"></i></div>
-        <div><strong>Daily reminder</strong><small>Every day at 9:00 PM</small></div>
-        <label class="switch"><input type="checkbox" id="reminderToggle"><span></span></label>
+        <div class="reminder-copy">
+          <strong>Daily reminder</strong>
+          <small>Every day at 9:00 PM</small>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="reminderToggle">
+          <span></span>
+        </label>
       </div>
-      <p class="reminder-note">Reminders work while Daymark is open. Browser notifications require permission.</p>
+      <p class="reminder-note">Reminders work while Daymark is open.</p>
     </div>
   </aside>
 
@@ -32,45 +48,82 @@
     <header class="topbar">
       <div class="top-actions">
         <span class="today-label" id="todayLabel"></span>
-        <button class="icon-btn" id="settingsBtn" title="Edit page"><i data-lucide="settings-2"></i></button>
+        <button class="icon-btn" id="settingsBtn" title="Edit page">
+          <i data-lucide="settings-2"></i>
+        </button>
       </div>
     </header>
 
     <section class="welcome">
-      <div><p class="eyebrow">YOUR PERSONAL TRACKER</p><h1 id="pageTitle">Welcome to Daymark</h1><p class="subheading" id="pageSubtitle">A little progress, every day.</p></div>
+      <div>
+        <p class="eyebrow">YOUR PERSONAL TRACKER</p>
+        <h1 id="pageTitle">Welcome to Daymark</h1>
+        <p class="subheading" id="pageSubtitle">A little progress, every day.</p>
+      </div>
     </section>
 
     <div id="emptyState" class="empty-state">
       <div class="empty-icon"><i data-lucide="calendar-days"></i></div>
-      <h2>Your space starts here</h2><p>Create a page to start tracking your days.</p>
-      <button class="primary-btn" id="emptyNewPage"><i data-lucide="plus"></i> Create your first page</button>
+      <h2>Your space starts here</h2>
+      <p>Create a page to start tracking your days.</p>
+      <button class="primary-btn" id="emptyNewPage">
+        <i data-lucide="plus"></i> Create your first page
+      </button>
     </div>
 
     <section id="workspace" hidden>
       <div class="tabs">
-        <button class="tab active" data-tab="table"><i data-lucide="layout-grid"></i> Table Evaluation</button>
-        <button class="tab" data-tab="writing"><i data-lucide="notebook-pen"></i> Written Evaluation</button>
+        <button class="tab active" data-tab="table">
+          <i data-lucide="layout-grid"></i> Table Evaluation
+        </button>
+        <button class="tab" data-tab="writing">
+          <i data-lucide="notebook-pen"></i> Written Evaluation
+        </button>
       </div>
 
       <section id="tablePanel" class="panel">
         <div class="section-heading">
-          <div><h2>Table Evaluation</h2><p>Choose a grade for each day.</p></div>
-          <button class="outline-btn" id="manageGradesBtn"><i data-lucide="palette"></i> Manage grades</button>
+          <div>
+            <h2>Table Evaluation</h2>
+            <p>Choose a grade for each day.</p>
+          </div>
+          <button class="outline-btn" id="manageGradesBtn">
+            <i data-lucide="palette"></i> Manage grades
+          </button>
         </div>
+
+        <div class="month-heading">
+          <button class="icon-btn" id="previousMonth" aria-label="Previous month">
+            <i data-lucide="chevron-left"></i>
+          </button>
+          <strong id="monthLabel"></strong>
+          <button class="icon-btn" id="nextMonth" aria-label="Next month">
+            <i data-lucide="chevron-right"></i>
+          </button>
+        </div>
+
         <div class="evaluation-layout">
-          <div class="table-scroll"><div id="evaluationTable"></div></div>
+          <div class="table-scroll">
+            <div id="evaluationTable"></div>
+          </div>
+
           <aside class="grade-legend">
             <div class="legend-title">YOUR GRADES</div>
             <div id="gradeLegend" class="legend-list"></div>
-            <button class="add-grade-btn" id="addGradeBtn"><i data-lucide="plus"></i> Add grade</button>
+            <button class="add-grade-btn" id="addGradeBtn">
+              <i data-lucide="plus"></i> Add grade
+            </button>
           </aside>
         </div>
-        <p class="helper-text">Select a cell, then choose one of your custom grades.</p>
+        <p class="helper-text">Select a day, then choose one of your custom grades.</p>
       </section>
 
       <section id="writingPanel" class="panel" hidden>
         <div class="section-heading">
-          <div><h2>Written Evaluation</h2><p>Write today's note. Previous notes can be viewed when you choose.</p></div>
+          <div>
+            <h2>Written Evaluation</h2>
+            <p>Write today's note. Previous notes can be viewed when you choose.</p>
+          </div>
           <span class="autosave"><i data-lucide="cloud-check"></i> Saved automatically</span>
         </div>
         <div id="writingContainer" class="writing-grid"></div>
@@ -79,10 +132,23 @@
   </main>
 </div>
 
+<!-- Page modal -->
 <div class="modal-backdrop" id="pageModal">
   <form class="modal" id="pageForm">
-    <div class="modal-head"><div><p class="eyebrow">MAKE IT YOURS</p><h2 id="pageModalTitle">Create a page</h2></div><button type="button" class="icon-btn close-modal" data-close="pageModal"><i data-lucide="x"></i></button></div>
-    <label>Page name<input id="pageNameInput" maxlength="36" placeholder="e.g. Violin, Study, Exercise" required></label>
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow">MAKE IT YOURS</p>
+        <h2 id="pageModalTitle">Create a page</h2>
+      </div>
+      <button type="button" class="icon-btn close-modal" data-close="pageModal">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+
+    <label>Page name
+      <input id="pageNameInput" maxlength="36" placeholder="e.g. Study, Exercise" required>
+    </label>
+
     <div class="modal-actions">
       <button type="button" class="text-btn danger-text" id="deletePageBtn" hidden>Delete page</button>
       <span class="action-spacer"></span>
@@ -92,67 +158,99 @@
   </form>
 </div>
 
+<!-- Grade modal -->
 <div class="modal-backdrop" id="gradesModal">
   <section class="modal modal-wide">
-    <div class="modal-head"><div><p class="eyebrow">MAKE YOUR OWN SCALE</p><h2>Manage grades</h2><p class="modal-description">Set the number of grades, name each one, and choose its color.</p></div><button class="icon-btn close-modal" data-close="gradesModal"><i data-lucide="x"></i></button></div>
-    <div class="grade-count-row"><label for="gradeCount">Number of grades</label><div class="count-control"><button type="button" id="countMinus">−</button><input id="gradeCount" type="number" min="1" max="20" value="3"><button type="button" id="countPlus">+</button></div></div>
-    <div id="gradeEditor" class="grade-editor"></div>
-    <div class="modal-actions"><button class="text-btn close-modal" data-close="gradesModal">Cancel</button><button class="primary-btn" id="saveGradesBtn">Save grades</button></div>
-  </section>
-</div>
-
-<div class="modal-backdrop" id="cellModal">
-  <section class="modal">
-    <div class="modal-head"><div><p class="eyebrow">TABLE EVALUATION</p><h2 id="cellModalTitle">Choose a grade</h2></div><button class="icon-btn close-modal" data-close="cellModal"><i data-lucide="x"></i></button></div>
-    <div id="cellGradeChoices" class="cell-grade-choices"></div>
-    <button class="clear-grade" id="clearCellGrade">Clear this day</button>
-  </section>
-</div>
-
-<div class="toast" id="toast" role="status"></div>
-<script src="script.js"></script>
-  
-<!-- Custom Color Picker -->
-<div class="color-picker-modal" id="customColorPicker" aria-hidden="true">
-  <div class="color-picker-card">
-    <div class="color-picker-header">
-      <h3>Choose a color</h3>
-      <button type="button" id="closeColorPicker" class="color-close">×</button>
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow">MAKE YOUR OWN SCALE</p>
+        <h2>Manage grades</h2>
+        <p class="modal-description">Set the number of grades, name each one, and choose its color.</p>
+      </div>
+      <button type="button" class="icon-btn close-modal" data-close="gradesModal">
+        <i data-lucide="x"></i>
+      </button>
     </div>
 
-    <div class="color-picker-preview" id="colorPreview"></div>
+    <div class="grade-count-row">
+      <label for="gradeCount">Number of grades</label>
+      <div class="count-control">
+        <button type="button" id="countMinus">−</button>
+        <input id="gradeCount" type="number" min="1" max="20" value="3">
+        <button type="button" id="countPlus">+</button>
+      </div>
+    </div>
+
+    <div id="gradeEditor" class="grade-editor"></div>
+
+    <div class="modal-actions">
+      <button type="button" class="text-btn close-modal" data-close="gradesModal">Cancel</button>
+      <button type="button" class="primary-btn" id="saveGradesBtn">Save grades</button>
+    </div>
+  </section>
+</div>
+
+<!-- Cell modal -->
+<div class="modal-backdrop" id="cellModal">
+  <section class="modal">
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow">TABLE EVALUATION</p>
+        <h2 id="cellModalTitle">Choose a grade</h2>
+      </div>
+      <button type="button" class="icon-btn close-modal" data-close="cellModal">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div id="cellGradeChoices" class="cell-grade-choices"></div>
+    <button type="button" class="clear-grade" id="clearCellGrade">Clear this day</button>
+  </section>
+</div>
+
+<!-- Custom color picker -->
+<div class="color-picker-modal" id="customColorPicker" aria-hidden="true">
+  <section class="color-picker-card" role="dialog" aria-modal="true" aria-labelledby="colorPickerTitle">
+    <div class="color-picker-header">
+      <div>
+        <p class="eyebrow">CUSTOM COLOR</p>
+        <h3 id="colorPickerTitle">Choose a color</h3>
+      </div>
+      <button type="button" id="closeColorPicker" class="color-close" aria-label="Close">×</button>
+    </div>
+
+    <div class="color-preview-row">
+      <div class="color-picker-preview" id="colorPreview"></div>
+      <span id="colorPreviewHex">#87334D</span>
+    </div>
 
     <div class="saturation-area" id="saturationArea">
       <div class="saturation-cursor" id="saturationCursor"></div>
     </div>
 
     <label class="picker-label" for="hueSlider">Hue</label>
-    <input id="hueSlider" class="hue-slider" type="range"
-      min="0" max="360" value="340">
+    <input id="hueSlider" class="hue-slider" type="range" min="0" max="360" value="340">
 
     <label class="picker-label" for="brightnessSlider">Brightness</label>
-    <input id="brightnessSlider" type="range"
-      min="0" max="100" value="100">
+    <input id="brightnessSlider" class="brightness-slider" type="range" min="0" max="100" value="100">
 
     <div class="color-inputs">
       <div>
         <label for="hexInput">HEX</label>
-        <input id="hexInput" type="text" value="#8B1E3F"
-          maxlength="7" placeholder="#8B1E3F">
+        <input id="hexInput" type="text" value="#87334D" maxlength="7">
       </div>
       <div>
         <label for="rgbInput">RGB</label>
-        <input id="rgbInput" type="text" value="139, 30, 63"
-          placeholder="139, 30, 63">
+        <input id="rgbInput" type="text" value="135, 51, 77">
       </div>
     </div>
 
-    <div class="color-picker-actions">
-      <button type="button" id="cancelColorPicker">Cancel</button>
-      <button type="button" id="applyColorPicker">Apply color</button>
+    <div class="modal-actions color-picker-actions">
+      <button type="button" id="cancelColorPicker" class="text-btn">Cancel</button>
+      <button type="button" id="applyColorPicker" class="primary-btn">Apply color</button>
     </div>
-  </div>
+  </section>
 </div>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
