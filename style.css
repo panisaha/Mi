@@ -823,3 +823,27 @@ textarea:focus-visible {
     padding: 23px 17px;
   }
 }
+
+.grade-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.grade-choice {
+  min-height: 52px;
+  padding: 12px 10px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  color: #21191b;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: none;
+  transition: .2s;
+}
+
+.grade-choice:hover {
+  transform: translateY(-2px);
+  border-color: #57172b;
+}
