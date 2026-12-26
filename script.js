@@ -883,3 +883,222 @@ render();
 iconRefresh();
 
 setInterval(checkReminder, 15000);
+
+/* ===== Advanced Custom Color Picker ===== */
+
+(() => {
+  const modal = document.getElementById("customColorPicker");
+  if (!modal) return;
+
+  const area = document.getElementById("saturationArea");
+  const cursor = document.getElementById("saturationCursor");
+  const preview = document.getElementById("colorPreview");
+  const hueSlider = document.getElementById("hueSlider");
+  const brightnessSlider = document.getElementById("brightnessSlider");
+  const hexInput = document.getElementById("hexInput");
+  const rgbInput = document.getElementById("rgbInput");
+
+  let hue = 340;
+  let saturation = 100;
+  let brightness = 100;
+  let selectedColor = "#8B1E3F";
+  let applyCallback = null;
+
+  function hsvToRgb(h, s, v) {
+    s /= 100;
+    v /= 100;
+
+    const c = v * s;
+    const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+    const m = v - c;
+    let r = 0, g = 0, b = 0;
+
+    if (h < 60) [r,g,b] = [c,x,0];
+    else if (h < 120) [r,g,b] = [x,c,0];
+    else if (h < 180) [r,g,b] = [0,c,x];
+    else if (h < 240) [r,g,b] = [0,x,c];
+    else if (h < 300) [r,g,b] = [x,0,c];
+    else [r,g,b] = [c,0,x];
+
+    return [
+      Math.round((r+m)*255),
+      Math.round((g+m)*255),
+      Math.round((b+m)*255)
+    ];
+  }
+
+  function rgbToHex(r,g,b) {
+    return "#" + [r,g,b]
+      .map(n => Math.max(0, Math.min(255, n))
+        .toString(16).padStart(2,"0"))
+      .join("").toUpperCase();
+  }
+
+  function hexToRgb(hex) {
+    const clean = hex.replace("#", "");
+    if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
+
+    return [
+      parseInt(clean.slice(0,2),16),
+      parseInt(clean.slice(2,4),16),
+      parseInt(clean.slice(4,6),16)
+    ];
+  }
+
+  function rgbToHsv(r,g,b) {
+    r /= 255;
+    g /= 255;
+    b /= 255;
+
+    const max = Math.max(r,g,b);
+    const min = Math.min(r,g,b);
+    const d = max-min;
+
+    let h = 0;
+
+    if (d !== 0) {
+      if (max === r) h = 60 * (((g-b)/d) % 6);
+      else if (max === g) h = 60 * ((b-r)/d + 2);
+      else h = 60 * ((r-g)/d + 4);
+    }
+
+    if (h < 0) h += 360;
+
+    return {
+      h,
+      s: max === 0 ? 0 : d/max*100,
+      v: max*100
+    };
+  }
+
+  function updatePicker() {
+    const rgb = hsvToRgb(hue, saturation, brightness);
+    selectedColor = rgbToHex(...rgb);
+
+    preview.style.background = selectedColor;
+    area.style.background = `
+      linear-gradient(to top, #000, transparent),
+      linear-gradient(to right, #fff, transparent),
+      hsl(${hue}, 100%, 50%)
+    `;
+
+    cursor.style.left = saturation + "%";
+    cursor.style.top = (100-brightness) + "%";
+
+    hexInput.value = selectedColor;
+    rgbInput.value = rgb.join(", ");
+    hueSlider.value = hue;
+    brightnessSlider.value = brightness;
+  }
+
+  function setFromHex(hex) {
+    const rgb = hexToRgb(hex);
+    if (!rgb) return false;
+
+    const hsv = rgbToHsv(...rgb);
+    hue = hsv.h;
+    saturation = hsv.s;
+    brightness = hsv.v;
+
+    updatePicker();
+    return true;
+  }
+
+  function moveOnArea(event) {
+    const rect = area.getBoundingClientRect();
+
+    saturation = Math.max(0, Math.min(100,
+      ((event.clientX - rect.left) / rect.width) * 100
+    ));
+
+    brightness = Math.max(0, Math.min(100,
+      (1 - (event.clientY - rect.top) / rect.height) * 100
+    ));
+
+    updatePicker();
+  }
+
+  area.addEventListener("pointerdown", event => {
+    area.setPointerCapture(event.pointerId);
+    moveOnArea(event);
+  });
+
+  area.addEventListener("pointermove", event => {
+    if (event.buttons === 1) moveOnArea(event);
+  });
+
+  hueSlider.addEventListener("input", () => {
+    hue = Number(hueSlider.value);
+    updatePicker();
+  });
+
+  brightnessSlider.addEventListener("input", () => {
+    brightness = Number(brightnessSlider.value);
+    updatePicker();
+  });
+
+  hexInput.addEventListener("input", () => {
+    const value = hexInput.value.trim();
+    if (/^#?[0-9a-fA-F]{6}$/.test(value)) {
+      setFromHex(value.startsWith("#") ? value : "#" + value);
+    }
+  });
+
+  rgbInput.addEventListener("change", () => {
+    const values = rgbInput.value.match(/\d+/g);
+
+    if (!values || values.length !== 3) {
+      updatePicker();
+      return;
+    }
+
+    const rgb = values.map(Number);
+
+    if (rgb.some(n => n < 0 || n > 255)) {
+      updatePicker();
+      return;
+    }
+
+    setFromHex(rgbToHex(...rgb));
+  });
+
+  function closePicker() {
+    modal.classList.remove("active");
+    modal.setAttribute("aria-hidden", "true");
+  }
+
+  window.openDaymarkColorPicker = function(initialColor, callback) {
+    applyCallback = typeof callback === "function" ? callback : null;
+
+    if (!setFromHex(initialColor || "#8B1E3F")) {
+      setFromHex("#8B1E3F");
+    }
+
+    modal.classList.add("active");
+    modal.setAttribute("aria-hidden", "false");
+  };
+
+  document.getElementById("closeColorPicker")
+    .addEventListener("click", closePicker);
+
+  document.getElementById("cancelColorPicker")
+    .addEventListener("click", closePicker);
+
+  document.getElementById("applyColorPicker")
+    .addEventListener("click", () => {
+      if (applyCallback) applyCallback(selectedColor);
+
+      document.dispatchEvent(new CustomEvent("daymark-color-selected", {
+        detail: { color: selectedColor }
+      }));
+
+      closePicker();
+    });
+
+  modal.addEventListener("click", event => {
+    if (event.target === modal) closePicker();
+  });
+
+  updatePicker();
+})();
+
