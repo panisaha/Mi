@@ -878,3 +878,38 @@ textarea:focus-visible {
     border-radius: 11px;
   }
 }
+
+.custom-color-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  background: #24151c;
+  border: 1px solid #593044;
+  border-radius: 12px;
+}
+
+.color-preview {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 2px solid #fff;
+}
+
+.grade-color-hex {
+  width: 90px;
+  padding: 9px;
+  color: #fff;
+  background: #160f13;
+  border: 1px solid #75445a;
+  border-radius: 7px;
+}
+
+.copy-color {
+  padding: 9px 13px;
+  color: #fff;
+  background: #74304d;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+}
