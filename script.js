@@ -351,20 +351,21 @@ function openDayGrade(key) {
   const page = activePage();
   if (!page) return;
 
-  const existing = page.marks[key] || "";
-
   openModal(`
     <h2>Choose a grade</h2>
     <p class="modal-description">${escapeHTML(key)}</p>
+
     <div class="grade-choices">
       ${page.grades.map(grade => `
-        <button class="grade-choice"
+        <button
+          class="grade-choice"
           data-grade="${escapeHTML(grade.id)}"
-          style="background:${escapeHTML(grade.color)}">
-          ${escapeHTML(grade.name)}
-        </button>
+          style="background:${escapeHTML(grade.color)}"
+          aria-label="Select ${escapeHTML(grade.name)}"
+        ></button>
       `).join("")}
     </div>
+
     <div class="modal-actions">
       <button class="secondary-btn" id="clearGradeBtn">
         Clear grade
@@ -531,19 +532,28 @@ function renderGradeEditor() {
           >
 
           <div class="custom-color-picker" data-index="${index}">
-  <div class="color-preview" style="background:${escapeHTML(grade.color)}"></div>
-  <input
-    type="text"
-    class="grade-color-hex"
-    data-index="${index}"
-    value="${escapeHTML(grade.color)}"
-    maxlength="7"
-    placeholder="#800020"
-  >
-  <button type="button" class="copy-color" data-index="${index}">
-    Copy
-  </button>
-</div>
+            <div
+              class="color-preview"
+              style="background:${escapeHTML(grade.color)}"
+            ></div>
+
+            <input
+              type="text"
+              class="grade-color-hex"
+              data-index="${index}"
+              value="${escapeHTML(grade.color)}"
+              maxlength="7"
+              placeholder="#800020"
+            >
+
+            <button
+              type="button"
+              class="copy-color"
+              data-index="${index}"
+            >
+              Copy
+            </button>
+          </div>
 
           <button
             class="icon-btn remove-grade"
@@ -572,10 +582,23 @@ function renderGradeEditor() {
     });
   });
 
-  document.querySelectorAll(".grade-color-input").forEach(input => {
+  // HEX input: update the draft color and preview immediately.
+  document.querySelectorAll(".grade-color-hex").forEach(input => {
     input.addEventListener("input", event => {
-      gradeDraft[Number(event.target.dataset.index)].color =
-        event.target.value;
+      const index = Number(event.target.dataset.index);
+      const color = event.target.value.trim();
+
+      if (!/^#[0-9a-fA-F]{6}$/.test(color)) return;
+
+      gradeDraft[index].color = color;
+
+      const preview = document.querySelector(
+        `.custom-color-picker[data-index="${index}"] .color-preview`
+      );
+
+      if (preview) {
+        preview.style.backgroundColor = color;
+      }
     });
   });
 
