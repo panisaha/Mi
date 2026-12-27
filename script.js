@@ -1,9 +1,9 @@
-
 const STORAGE_KEY = "daymark_data_v2";
 
 const $ = (id) => document.getElementById(id);
 
 const today = new Date();
+
 const dateKey = (date) => {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -35,10 +35,12 @@ function defaultPage() {
 function loadData() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+
     if (saved && Array.isArray(saved.pages)) {
       if (saved.pages.length === 0) {
         saved.pages.push(defaultPage());
       }
+
       return saved;
     }
   } catch (error) {
@@ -50,7 +52,6 @@ function loadData() {
     reminder: false
   };
 }
-
 function saveData() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 }
@@ -119,6 +120,7 @@ function bindEvents() {
   });
 
   $("closeModal").addEventListener("click", closeModal);
+
   $("modalBackdrop").addEventListener("click", event => {
     if (event.target === $("modalBackdrop")) closeModal();
   });
@@ -151,6 +153,7 @@ function renderPages() {
 
   data.pages.forEach(page => {
     const button = document.createElement("button");
+
     button.className = "page-item" +
       (page.id === activePageId ? " active" : "");
 
@@ -629,10 +632,10 @@ function saveGrades() {
   const cleaned = gradeDraft
     .map(grade => ({
       ...grade,
-      name: grade.name.trim()
+      name: grade.name.trim(),
+      color: grade.color.trim()
     }))
     .filter(grade =>
-      grade.name &&
       /^#[0-9a-f]{6}$/i.test(grade.color)
     );
 
